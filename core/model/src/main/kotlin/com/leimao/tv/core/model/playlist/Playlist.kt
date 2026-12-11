@@ -1,5 +1,6 @@
 package com.leimao.tv.core.model.playlist
 
+import com.leimao.tv.core.model.ChannelKind
 import com.leimao.tv.core.model.catchup.Catchup
 
 /**
@@ -14,6 +15,14 @@ const val UNGROUPED: String = "未分组"
 enum class PlaylistFormat {
     M3U,
     TXT,
+
+    /**
+     * 网页频道清单（LIVE-32）：条目是**页面地址**，不是流地址。
+     *
+     * 与 M3U / TXT 并列而不是另开一套模型，是因为三者在「一条频道 = 名字 + 分组 + 地址」
+     * 这件事上完全同构 —— 差别只在地址指向的东西，而那是 [ParsedChannel.kind] 的事。
+     */
+    WEB,
 }
 
 /**
@@ -35,6 +44,11 @@ data class ParsedChannel(
      * 两种情况下播放页都不出现「回看」入口。
      */
     val catchup: Catchup? = null,
+    /**
+     * 取流方式（LIVE-32）。默认直连：M3U / TXT 里的地址绝大多数是流；
+     * 网页清单（[PlaylistFormat.WEB]）解析出来的条目一律是 [ChannelKind.WEB]。
+     */
+    val kind: ChannelKind = ChannelKind.DIRECT,
 )
 
 /**

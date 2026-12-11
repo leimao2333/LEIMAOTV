@@ -56,7 +56,7 @@ import com.leimao.tv.core.database.entity.VodProgressEntity
         VodFavoriteEntity::class,
         ChannelLineQualityEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = true,
 )
 abstract class LeimaoDatabase : RoomDatabase() {
@@ -411,6 +411,19 @@ abstract class LeimaoDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * 12 → 13：给频道加「取流方式」一列（LIVE-32）。
+         *
+         * 纯加法，且默认值就是存量数据的正确语义 —— 升级前所有频道都是直连流，
+         * `DEFAULT 'DIRECT'` 让它们一行都不用搬。网页源的频道由写入路径自己写 `WEB`。
+         */
+        val MIGRATION_12_13: Migration =
+            object : Migration(12, 13) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE `channel` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'DIRECT'")
+                }
+            }
+
         fun build(context: Context): LeimaoDatabase =
             Room.databaseBuilder(context.applicationContext, LeimaoDatabase::class.java, DB_NAME)
                 .addMigrations(
@@ -425,6 +438,7 @@ abstract class LeimaoDatabase : RoomDatabase() {
                     MIGRATION_9_10,
                     MIGRATION_10_11,
                     MIGRATION_11_12,
+                    MIGRATION_12_13,
                 )
                 .build()
     }

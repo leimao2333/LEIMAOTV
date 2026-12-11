@@ -3,6 +3,7 @@ package com.leimao.tv.core.database.repository
 import com.leimao.tv.core.database.LeimaoDatabase
 import com.leimao.tv.core.database.entity.ChannelEntity
 import com.leimao.tv.core.model.Channel
+import com.leimao.tv.core.model.ChannelKind
 import com.leimao.tv.core.model.catchup.Catchup
 import com.leimao.tv.core.model.catchup.CatchupMode
 
@@ -144,6 +145,7 @@ internal fun ChannelEntity.toModel(): Channel =
         logoUrl = logo,
         streamUrl = url,
         number = number,
+        kind = ChannelKind.fromStorage(kind),
     )
 
 /**

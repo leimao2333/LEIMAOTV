@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.leimao.tv.core.database.LeimaoDatabase
 import com.leimao.tv.core.database.entity.ChannelEntity
 import com.leimao.tv.core.database.entity.ChannelLineEntity
+import com.leimao.tv.core.model.ChannelKind
 import com.leimao.tv.core.model.playlist.ChannelWrite
 import com.leimao.tv.core.model.playlist.ExistingChannel
 import com.leimao.tv.core.model.playlist.MergedChannel
@@ -60,6 +61,7 @@ class RoomChannelWriter(
                                     catchupMode = catchupMode,
                                     catchupTemplate = catchupTemplate,
                                     catchupDays = catchupDays,
+                                    kind = write.merged.kind.name,
                                 ),
                             )
                         replaceLines(channelId = id, channel = write.merged)
@@ -83,6 +85,7 @@ class RoomChannelWriter(
                                     catchupMode = catchupMode,
                                     catchupTemplate = catchupTemplate,
                                     catchupDays = catchupDays,
+                                    kind = write.merged.kind.name,
                                 ),
                             )
                             updated++
@@ -123,5 +126,6 @@ class RoomChannelWriter(
             logoUrl = logo,
             primaryUrl = url,
             catchup = toCatchup(),
+            kind = ChannelKind.fromStorage(kind),
         )
 }

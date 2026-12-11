@@ -14,4 +14,11 @@ data class Channel(
     val logoUrl: String?,
     val streamUrl: String,
     val number: Int,
+    /**
+     * 取流方式（LIVE-32）：直连流还是网页。
+     *
+     * 默认 [ChannelKind.DIRECT] 而不是必填：绝大多数构造点（单测、预览、占位）都是直连，
+     * 让它成为默认值才能不给几十处调用点都加一个参数。
+     */
+    val kind: ChannelKind = ChannelKind.DIRECT,
 )

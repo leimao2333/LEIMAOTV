@@ -6,6 +6,8 @@ import com.leimao.tv.core.database.repository.NewSource
 import com.leimao.tv.core.database.repository.Source
 import com.leimao.tv.core.database.repository.SourceRepository
 import com.leimao.tv.core.database.repository.SourceType
+import com.leimao.tv.core.database.repository.SourceTypeGuesser
+import com.leimao.tv.core.model.ChannelKind
 import com.leimao.tv.core.model.playlist.ParsedPlaylist
 import com.leimao.tv.core.model.playlist.PlaylistFormat
 import com.leimao.tv.core.model.playlist.mergeChannels
@@ -105,7 +107,8 @@ class SourceRefresher(
         sources.enabled()
             // 影视源不是播放列表：拿它走直播解析只会失败，并给源管理页写一条
             // 「内容不是 M3U/TXT」的脏记录。两条链路各刷各的（VOD-03）
-            .filter { it.type == SourceType.LIVE }
+            // 网页源走的是同一条直播链路（抓文本 → 解析 → 落库），只是解析器不同（LIVE-32）
+            .filter { it.type == SourceType.LIVE || it.type == SourceType.WEB }
             .map { source -> refresh(source.id) }
 
     /**
@@ -119,10 +122,25 @@ class SourceRefresher(
         uri: String,
         text: String,
         headers: RequestHeaders = RequestHeaders.NONE,
+        /**
+         * 源类型。null = 按内容判（网页清单认成 [SourceType.WEB]，其余仍按直播）。
+         *
+         * 本地文件导入没有「类型 chip」可选 —— 用户在电视上选文件已经是三步操作，
+         * 再让他选一次格式就是纯负担。影视源不走这个入口（VOD-03 有自己的导入），
+         * 所以这里只区分「网页」与「直播」两种。
+         */
+        type: String? = null,
     ): RefreshResult {
+        val resolvedType =
+            type ?: if (SourceTypeGuesser.guessFromContent(text) == SourceType.WEB) {
+                SourceType.WEB
+            } else {
+                SourceType.LIVE
+            }
         val sourceId =
             sources.add(
                 NewSource(
+                    type = resolvedType,
                     name = name,
                     url = uri,
                     userAgent = headers.userAgent,
@@ -148,11 +166,19 @@ class SourceRefresher(
             return RefreshResult.Failed(source.id, RefreshFailure.BACKUP_JSON)
         }
 
-        val parsed: ParsedPlaylist = Playlists.parse(text)
+        // 网页源的条目要按网页入库（LIVE-32）：只按内容猜的话，一张网址表与一份
+        // 直连清单在文本层面完全一样，猜不出区别 —— 源类型是唯一可靠的依据
+        val parsed: ParsedPlaylist =
+            Playlists.parse(
+                text,
+                kind = if (source.type == SourceType.WEB) ChannelKind.WEB else ChannelKind.DIRECT,
+            )
         if (parsed.isEmpty) {
             // 「抓到了 HTML 错误页」「文件是空的」都会走到这里：这不是网络问题，
             // 而是这个源当前不可用，要如实告诉用户，而不是显示「0 个频道」当成功
-            sources.markRefreshed(source.id, clock(), NOTE_NO_CHANNELS)
+            val note =
+                if (source.type == SourceType.WEB) NOTE_NO_WEB_CHANNELS else NOTE_NO_CHANNELS
+            sources.markRefreshed(source.id, clock(), note)
             return RefreshResult.Failed(source.id, RefreshFailure.NO_CHANNELS)
         }
 
@@ -198,6 +224,7 @@ class SourceRefresher(
         const val NOTE_TIMEOUT = "超时：源没有在规定时间内响应"
         const val NOTE_EMPTY = "抓到的内容是空的"
         const val NOTE_NO_CHANNELS = "解析失败：内容不是 M3U / TXT 播放列表"
+        const val NOTE_NO_WEB_CHANNELS = "解析失败：内容不是网页频道清单（JSON 或「名称,网址」）"
         const val NOTE_BACKUP_JSON = "解析失败：这是源备份（JSON），请用「从地址导入备份」导入"
     }
 }

@@ -95,6 +95,10 @@ object SourceTypeGuesser {
         // 只认「同时出现 class 与 list」：单看 list 会把很多无关 JSON 认成影视
         val jsonHead = head.take(CONTENT_PROBE_CHARS)
         val looksJson = jsonHead.startsWith("{") || jsonHead.startsWith("[")
+        // 网页频道清单（LIVE-32）：参考项目 tv.json 那种 `{"data":[{"vods":[…]}]}`。
+        // 必须排在影视判断**之前**：两者都是 JSON，而网页清单里没有 `class`，
+        // 顺序反了也判不错，但放在前面能让「同一份文本两种特征都有」时优先当网页源
+        if (looksJson && jsonHead.contains("\"vods\"")) return SourceType.WEB
         if (looksJson && jsonHead.contains("\"list\"") && jsonHead.contains("\"class\"")) {
             return SourceType.VOD
         }
@@ -150,6 +154,8 @@ object SourceTypeGuesser {
         return when {
             value == "vod" || value == "影视" || value == "movie" || value == "video" -> SourceType.VOD
             value == "live" || value == "直播" || value == "iptv" || value == "tv" -> SourceType.LIVE
+            // 网页源（LIVE-32）：`网页` / `web` / `网页源`
+            value == "web" || value == "网页" || value == "网页源" -> SourceType.WEB
             else -> null
         }
     }

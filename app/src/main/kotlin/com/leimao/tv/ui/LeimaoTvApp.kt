@@ -31,6 +31,7 @@ import com.leimao.tv.core.data.VodDetailResult
 import com.leimao.tv.core.database.repository.SourceType
 import com.leimao.tv.core.model.AppMode
 import com.leimao.tv.core.model.Channel
+import com.leimao.tv.core.model.ChannelKind
 import com.leimao.tv.core.model.ContentType
 import com.leimao.tv.core.model.TvRoute
 import com.leimao.tv.core.model.appearance.FontScale
@@ -76,6 +77,7 @@ import com.leimao.tv.data.ApkInstaller
 import com.leimao.tv.feature.iptv.PlayerScreen
 import com.leimao.tv.feature.iptv.PlayerUiState
 import com.leimao.tv.feature.iptv.ProgrammeLine
+import com.leimao.tv.feature.iptv.WebPlayerScreen
 import com.leimao.tv.feature.iptv.groupChannels
 import com.leimao.tv.feature.iptv.neighborOf
 import com.leimao.tv.feature.settings.AppearanceSettingsScreen
@@ -918,12 +920,28 @@ private fun PlayerRoute(
             channels.firstOrNull { it.id == targetId }
                 ?: container.channelRepository.find(targetId)
                 ?: return
-        val config = container.channelRepository.playbackConfig(channel.id) ?: return
 
         current = channel
         // 换台先清空上一个台的节目单：留着的话打开网格会看到上一个台的节目
         // 铺在当前这个台的名字下面，比空白更糟
         epgProgrammes = emptyList()
+
+        // 网页台（LIVE-32）不走播放内核：页面里的播放器由站点自己拉起，
+        // 我们拿不到裸流地址，交给 WebView 播放页（LIVE-33）去处理。
+        //
+        // 这里必须把内核停掉：不停的话「网页在播 + 上一个直连台的声音还在后面响」，
+        // 是电视上最难解释的一种故障（用户以为是网页有杂音）。
+        if (channel.kind == ChannelKind.WEB) {
+            container.player.stop()
+            catchup = null
+            catchupPlaying = null
+            container.historyRepository.touch(channel.id, System.currentTimeMillis())
+            refreshRecent()
+            return
+        }
+
+        val config = container.channelRepository.playbackConfig(channel.id) ?: return
+
         // 回看能力跟着起播配置一起换（同一次查询取到的），换台时必须一起清掉：
         // 留着上一个台的能力，会出现「这个台明明不支持回看却有按钮」
         catchup = config.catchup
@@ -1081,6 +1099,33 @@ private fun PlayerRoute(
     // 无可收才回调 onBack）。这里不能自己挂 BackHandler：Compose 的 effect 先子后父，
     // 外层注册得更晚、优先级更高，会把内层的返回处理整个抢走（实测：网格开着按返回
     // 直接回主页）。onBackToHome 通过参数传下去。
+    val toggleFavorite: () -> Unit = {
+        current?.let { channel ->
+            scope.launch {
+                container.favoriteRepository.toggle(channel.id, System.currentTimeMillis())
+                favoriteIds = container.favoriteRepository.favoriteChannelIds().toSet()
+            }
+        }
+    }
+
+    val webChannel = current?.takeIf { it.kind == ChannelKind.WEB }
+    if (webChannel != null) {
+        // 网页台走 WebView 播放页（LIVE-33）：它没有 Media3 的 surface，
+        // 也没有节目单 / 多线路 / 回看这些只有直连流才具备的东西 ——
+        // 与其在 PlayerScreen 里到处判「这个台是不是网页」，不如让它独占一条渲染分支
+        WebPlayerScreen(
+            channel = webChannel,
+            favorite = favoriteIds.contains(webChannel.id),
+            onToggleFavorite = toggleFavorite,
+            onSwitchChannel = { delta ->
+                val next = neighborOf(channels, webChannel.id, delta)
+                if (next != null) scope.launch { startChannel(next.id) }
+            },
+            onBack = onBackToHome,
+        )
+        return
+    }
+
     PlayerScreen(
         state =
             PlayerUiState(
@@ -1108,13 +1153,7 @@ private fun PlayerRoute(
         onSwitchLine = { delta -> container.player.switchLine(delta) },
         onSelectTrack = { id -> container.player.selectTrack(id) },
         onDisableTracks = { kind -> container.player.disableTracks(kind) },
-        onToggleFavorite = {
-            val id = current?.id ?: return@PlayerScreen
-            scope.launch {
-                container.favoriteRepository.toggle(id, System.currentTimeMillis())
-                favoriteIds = container.favoriteRepository.favoriteChannelIds().toSet()
-            }
-        },
+        onToggleFavorite = toggleFavorite,
         onRetry = {
             current?.let { container.player.retry() }
         },

@@ -957,7 +957,6 @@ private fun SourceRow(
     onToggle: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val isVod = source.type == SourceType.VOD
     // 置灰的两种情形：用户主动停用、探测判定失效。两种都保留在列表里
     val dimmed = !source.enabled || health?.health?.ok == false
 
@@ -979,7 +978,7 @@ private fun SourceRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.width(240.dp),
             )
-            TypeBadge(isVod = isVod)
+            SourceTypeBadge(type = source.type)
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 // 条目数是「这条源到底抓到了东西没有」的直接证据
@@ -1072,6 +1071,30 @@ private fun TypeBadge(isVod: Boolean) {
                     if (isVod) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                     RoundedCornerShape(4.dp),
                 )
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+/**
+ * 源类型徽标（LIVE-32）。网页源单独一个色，不能和直播共用：
+ * 它的失败方式完全不同 —— 直播源失败是「0 个频道」，网页源失败往往是「页面能打开但没画面」，
+ * 用户排查时第一件事就是确认「这条到底是哪一类」。
+ */
+@Composable
+private fun SourceTypeBadge(type: String) {
+    val (text, color) =
+        when (type) {
+            SourceType.VOD -> "影视" to MaterialTheme.colorScheme.primary
+            SourceType.WEB -> "网页" to MaterialTheme.colorScheme.tertiary
+            else -> "直播" to MaterialTheme.colorScheme.secondary
+        }
+    Text(
+        text = text,
+        style = TvText.current.hint,
+        color = MaterialTheme.colorScheme.onPrimary,
+        modifier =
+            Modifier
+                .background(color, RoundedCornerShape(4.dp))
                 .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

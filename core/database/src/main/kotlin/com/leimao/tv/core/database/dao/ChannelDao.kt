@@ -70,8 +70,8 @@ interface ChannelDao {
     @Query(
         """
         SELECT c.id AS id, c.name AS name, c.groupName AS groupName, c.logo AS logoUrl,
-               c.url AS streamUrl, c.number AS number, c.sourceId AS sourceId,
-               s.name AS sourceName
+               c.url AS streamUrl, c.number AS number, c.kind AS kind,
+               c.sourceId AS sourceId, s.name AS sourceName
         FROM channel c
         INNER JOIN source s ON s.id = c.sourceId
         WHERE s.enabled = 1
@@ -95,8 +95,8 @@ interface ChannelDao {
     @Query(
         """
         SELECT c.id AS id, c.name AS name, c.groupName AS groupName, c.logo AS logoUrl,
-               c.url AS streamUrl, c.number AS number, c.sourceId AS sourceId,
-               s.name AS sourceName
+               c.url AS streamUrl, c.number AS number, c.kind AS kind,
+               c.sourceId AS sourceId, s.name AS sourceName
         FROM channel c
         INNER JOIN source s ON s.id = c.sourceId
         WHERE s.enabled = 1

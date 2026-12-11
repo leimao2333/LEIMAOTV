@@ -1,5 +1,6 @@
 package com.leimao.tv.core.model.playlist
 
+import com.leimao.tv.core.model.ChannelKind
 import com.leimao.tv.core.model.catchup.Catchup
 
 /**
@@ -18,6 +19,12 @@ data class MergedChannel(
     val lines: List<String>,
     /** 回看能力（LIVE-24）：取第一条声明了能力的线路，见 [toMergedChannel] */
     val catchup: Catchup? = null,
+    /**
+     * 取流方式（LIVE-32）。只有**全部成员都是网页**时才是 [ChannelKind.WEB]：
+     * 同名台在两条源里一个给直连流、一个给网页时，直连流永远是更好的那个
+     * （起播快、能换线、能回看），不能因为合并把能力降级。
+     */
+    val kind: ChannelKind = ChannelKind.DIRECT,
 ) {
     val primaryLine: String get() = lines.first()
 }
@@ -119,15 +126,28 @@ private fun MutableList<ParsedChannel>.toMergedChannel(): MergedChannel {
         // 回看能力取「第一条声明了能力的线路」：同一台的多条线路里往往只有一条支持回看，
         // 取 primary 会漏掉它（primary 是按 tvg-id 挑的，跟能力无关）
         catchup = primary.catchup ?: firstNotNullOfOrNull { it.catchup },
+        // 全组都是网页才算网页台（LIVE-32）：混着直连流时按直连播，能力只会更好
+        kind = if (all { it.kind == ChannelKind.WEB }) ChannelKind.WEB else ChannelKind.DIRECT,
     )
 }
 
-private fun mergeKeyOf(channel: ParsedChannel): String =
-    channel.tvgId?.takeIf { it.isNotBlank() }?.let { "$TVG_PREFIX$it" }
-        ?: "$NAME_PREFIX${normalizeChannelName(channel.name)}"
+/**
+ * 合并键。**带上 [ChannelKind]**（LIVE-32）：网页台的「CCTV-1」与直连源的「CCTV-1」
+ * 是两条不同的取流路径，并成一条会让用户失去「官网那条」这个兜底 ——
+ * 而兜底恰恰是加网页源的唯一理由。
+ */
+private fun mergeKeyOf(channel: ParsedChannel): String {
+    val kindPrefix = if (channel.kind == ChannelKind.WEB) WEB_PREFIX else ""
+    return kindPrefix +
+        (
+            channel.tvgId?.takeIf { it.isNotBlank() }?.let { "$TVG_PREFIX$it" }
+                ?: "$NAME_PREFIX${normalizeChannelName(channel.name)}"
+        )
+}
 
 private const val TVG_PREFIX = "id:"
 private const val NAME_PREFIX = "name:"
+private const val WEB_PREFIX = "web|"
 
 /**
  * 结尾的清晰度标记。合并不该因为「同一个台有高清/标清两路」而分裂成两个频道。

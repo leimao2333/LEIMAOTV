@@ -143,6 +143,12 @@ fun AddSourceDialog(
                     selected = type == SourceType.VOD,
                     onClick = { type = SourceType.VOD },
                 )
+                Spacer(modifier = Modifier.width(10.dp))
+                TypeChip(
+                    text = "网页",
+                    selected = type == SourceType.WEB,
+                    onClick = { type = SourceType.WEB },
+                )
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -152,6 +158,8 @@ fun AddSourceDialog(
                     when (type) {
                         SourceType.AUTO -> "按地址判断；认不出来时按直播处理，可随时在列表里改。"
                         SourceType.VOD -> "影视源只能填采集接口，例如 …/api.php/provide/vod。"
+                        // 网页源：清单里是页面地址，播放走内嵌浏览器（LIVE-32）
+                        SourceType.WEB -> "网页源填网页频道清单（JSON，或一行一条「名称,网址」）。"
                         else -> "直播源填 M3U / M3U8 / TXT 播放列表地址。"
                     },
                 style = TvText.current.hint,

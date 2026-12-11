@@ -54,4 +54,11 @@ data class ChannelEntity(
     val catchupTemplate: String? = null,
     /** 0 = 没有能力（与 mode 为 null 同步），非 0 时表示能回看的天数 */
     val catchupDays: Int = 0,
+    /**
+     * 取流方式（LIVE-32）：`DIRECT`（直连流）或 `WEB`（网页直播页）。
+     *
+     * 存名字不存序号：多一列可读性，换来的是一眼能看懂、枚举重排也不会改老数据的含义。
+     * 默认 `DIRECT` 让存量行在迁移后语义不变。
+     */
+    val kind: String = "DIRECT",
 )

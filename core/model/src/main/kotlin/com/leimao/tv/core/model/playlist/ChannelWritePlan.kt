@@ -1,5 +1,6 @@
 package com.leimao.tv.core.model.playlist
 
+import com.leimao.tv.core.model.ChannelKind
 import com.leimao.tv.core.model.catchup.Catchup
 
 /**
@@ -15,6 +16,8 @@ data class ExistingChannel(
     val primaryUrl: String,
     /** 库里的回看能力（LIVE-24），参与「这行要不要重写」的判断 */
     val catchup: Catchup? = null,
+    /** 库里的取流方式（LIVE-32）：同一个台从直连改成网页（或反过来）时必须重写 */
+    val kind: ChannelKind = ChannelKind.DIRECT,
 )
 
 /** 对一条频道的写入动作。 */
@@ -111,4 +114,7 @@ private fun hasChanged(existing: ExistingChannel, merged: MergedChannel): Boolea
         existing.tvgId != merged.tvgId ||
         // 源作者补上（或撤掉）回看能力时，这一行必须重写：漏掉这一项的话，
         // 已经入库的老频道永远不会长出「回看」入口
-        existing.catchup != merged.catchup
+        existing.catchup != merged.catchup ||
+        // 取流方式变了必须重写（LIVE-32）：把网页台改成直连（或反过来）后不写库，
+        // 播放页会继续按旧方式起播，表现是「改了源但点了还是黑屏」
+        existing.kind != merged.kind

@@ -13,12 +13,13 @@ interface SourceDao {
     suspend fun countEnabled(): Int
 
     /**
-     * 启用的**直播**源数量。
+     * 启用的**直播类**源数量：直连直播源 + 网页源（LIVE-32）。
      *
      * 启动落点问的是「有没有台可播」，影视源不算 —— 只加了影视源的用户
      * 不该被丢进播放页等十秒的载入提示（VOD-03 引入 type 后必须区分）。
+     * 网页源算：它同样是「打开就有画面」的台，只是取流方式不同。
      */
-    @Query("SELECT COUNT(*) FROM source WHERE enabled = 1 AND type = 'LIVE'")
+    @Query("SELECT COUNT(*) FROM source WHERE enabled = 1 AND type IN ('LIVE', 'WEB')")
     suspend fun countEnabledLive(): Int
 
     @Query("SELECT COUNT(*) FROM source")

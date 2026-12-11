@@ -77,7 +77,7 @@ data class AppVersionNumber(
  * [CHANGELOG] 必须与仓库根 `CHANGELOG.md` 的条目版本、日期、顺序一致（同样有单测）。
  */
 object AppVersion {
-    const val CURRENT_VERSION: String = "0.5.7.0"
+    const val CURRENT_VERSION: String = "0.5.8.0"
 
     /**
      * 应用内「关于 → 更新日志」读的就是它。
@@ -86,6 +86,18 @@ object AppVersion {
      */
     val CHANGELOG: List<VersionEntry> =
         listOf(
+            VersionEntry(
+                version = "0.5.8.0",
+                date = "2026-12-11",
+                changes =
+                    listOf(
+                        "新增：网页源 —— 添加源时选「网页」，导入网页频道清单，直连流断了也能从官网页面看直播",
+                        "新增：网页台与直播台在同一个列表里，分组、频道号、上下键换台、收藏都通用",
+                        "新增：网页播放有「全屏」和「网页」两种模式；需要选集或登录时切到网页模式",
+                        "新增：网页操控模式 —— 方向键在页面按钮间移动，OK 点击",
+                        "修复：换到网页台后上一个台的声音还在响",
+                    ),
+            ),
             VersionEntry(
                 version = "0.5.7.0",
                 date = "2026-11-16",

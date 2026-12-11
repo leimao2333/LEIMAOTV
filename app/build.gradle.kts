@@ -42,10 +42,10 @@ android {
         minSdk = 21
         targetSdk = 35
 
-        // versionCode 按 RULES §10.2 公式算：0×1000000 + 5×10000 + 7×100 + 0 = 50700
+        // versionCode 按 RULES §10.2 公式算：0×1000000 + 5×10000 + 8×100 + 0 = 50800
         // versionName 必须与 AppVersion.CURRENT_VERSION 逐字符相等（SYS-10，单测钉住）
-        versionCode = 50700
-        versionName = "0.5.7.0"
+        versionCode = 50800
+        versionName = "0.5.8.0"
     }
 
     signingConfigs {
